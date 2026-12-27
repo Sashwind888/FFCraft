@@ -9,7 +9,7 @@ import sashwind.mc.mod.ffcraft.common.model.ScreenChannelState;
 import sashwind.mc.mod.ffcraft.common.model.ScreenVertex;
 import sashwind.mc.mod.ffcraft.common.model.UvTransform;
 import sashwind.mc.mod.ffcraft.common.model.VideoSource;
-import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.net.PlatformCompat;
 
 import java.util.LinkedHashSet;
 import java.util.List;

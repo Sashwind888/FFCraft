@@ -1,7 +1,0 @@
-apply from: rootProject.file('common.gradle')
-
-sourceSets {
-    client {
-        java.srcDirs += [rootProject.file('compat-gui-26-pre4/src/client/java')]
-    }
-}

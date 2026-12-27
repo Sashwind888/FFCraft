@@ -1,6 +1,6 @@
 package sashwind.mc.mod.ffcraft.client;
 
-import sashwind.mc.mod.ffcraft.client.player.Player;
+import sashwind.mc.mod.ffcraft.client.selection.Player;
 import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 
 public class HudRender {

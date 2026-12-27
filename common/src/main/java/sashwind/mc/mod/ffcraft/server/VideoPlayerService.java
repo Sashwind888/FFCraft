@@ -11,11 +11,11 @@ import sashwind.mc.mod.ffcraft.common.model.VideoPlayerSnapshot;
 import sashwind.mc.mod.ffcraft.common.model.VideoSource;
 import sashwind.mc.mod.ffcraft.common.model.ScreenChannelState;
 import sashwind.mc.mod.ffcraft.common.model.UvTransform;
-import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.net.PlatformCompat;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoPlayer;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoScreen;
 import sashwind.mc.mod.ffcraft.server.state.VideoPlayerMapper;
-import sashwind.mc.mod.ffcraft.server.state.VideoPlayerSavedData;
+import sashwind.mc.mod.ffcraft.compat.net.VideoPlayerSavedData;
 
 import java.util.ArrayList;
 import java.util.List;

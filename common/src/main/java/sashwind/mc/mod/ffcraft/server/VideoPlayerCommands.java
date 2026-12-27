@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackMode;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackState;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackStatus;
-import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.net.PlatformCompat;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoPlayer;
 
 public final class VideoPlayerCommands {

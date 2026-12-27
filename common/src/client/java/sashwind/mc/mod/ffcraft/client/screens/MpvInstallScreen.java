@@ -10,7 +10,7 @@ import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import sashwind.mc.mod.ffcraft.client.player.MpvNativeLoader;
+import sashwind.mc.mod.ffcraft.client.media.MpvNativeLoader;
 
 import java.net.URI;
 

@@ -1,7 +1,7 @@
 package sashwind.mc.mod.ffcraft.server;
 
 import net.minecraft.server.level.ServerPlayer;
-import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.net.PlatformCompat;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoPlayer;
 
 public final class VideoPlayerPermissions {

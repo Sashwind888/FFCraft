@@ -176,7 +176,7 @@ public class UVEditorHelper {
         float ca = (float) Math.cos(Math.toRadians(rot));
         float sa = (float) Math.sin(Math.toRadians(rot));
 
-        List<double[]> stitched = sashwind.mc.mod.ffcraft.client.player.Three2Flat.getStitchedUVs(vs, dists);
+        List<double[]> stitched = sashwind.mc.mod.ffcraft.client.geometry.Three2Flat.getStitchedUVs(vs, dists);
         for (double[] uvs : stitched) {
             int n = uvs.length / 2;
             if (n < 3) continue;
@@ -200,9 +200,9 @@ public class UVEditorHelper {
 
     private float[] xform(float u, float v, float su, float sv, float ou, float ov, float ca, float sa, boolean fpu, boolean fpv) {
         float rotDeg = (float) Math.toDegrees(Math.atan2(sa, ca));
-        org.joml.Vector2d rigid = sashwind.mc.mod.ffcraft.client.player.MetricCoordinateSystem.transformRigid(
+        org.joml.Vector2d rigid = sashwind.mc.mod.ffcraft.client.geometry.MetricCoordinateSystem.transformRigid(
                 u, v, ou, ov, su, sv, rotDeg, fpu, fpv);
-        return sashwind.mc.mod.ffcraft.client.player.MetricCoordinateSystem.toUI_Pixels(
+        return sashwind.mc.mod.ffcraft.client.geometry.MetricCoordinateSystem.toUI_Pixels(
                 rigid.x, rigid.y, frameX, frameY, frameW, frameH);
     }
     private int[] pt(double[] uvs, int i, float su, float sv, float ou, float ov, float ca, float sa, boolean fpu, boolean fpv) {
@@ -315,12 +315,12 @@ public class UVEditorHelper {
         List<Vector3d> vs = new ArrayList<>();
         List<Double> dists = new ArrayList<>();
         for (var v : screen.vertices()) { vs.add(v.toVector()); dists.add(v.pitch()); dists.add(v.yaw()); }
-        List<double[]> stitched = sashwind.mc.mod.ffcraft.client.player.Three2Flat.getStitchedUVs(vs, dists);
+        List<double[]> stitched = sashwind.mc.mod.ffcraft.client.geometry.Three2Flat.getStitchedUVs(vs, dists);
         float va = videoAspect > 0.01f ? videoAspect : (16f / 9f);
         for (double[] uvs : stitched) {
             for (int i = 0; i < uvs.length / 2; i++) {
                 float u = (float) uvs[i * 2], v = (float) uvs[i * 2 + 1];
-                org.joml.Vector2d rigid = sashwind.mc.mod.ffcraft.client.player.MetricCoordinateSystem.transformRigid(
+                org.joml.Vector2d rigid = sashwind.mc.mod.ffcraft.client.geometry.MetricCoordinateSystem.transformRigid(
                         u, v, ou, ov, su, sv, rot, fpu, fpv);
                 float ru = (float) (rigid.x / va + 0.5);
                 float rv = (float) (rigid.y + 0.5);

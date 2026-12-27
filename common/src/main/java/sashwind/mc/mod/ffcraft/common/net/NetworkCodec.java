@@ -2,7 +2,7 @@ package sashwind.mc.mod.ffcraft.common.net;
 
 import com.google.gson.*;
 import sashwind.mc.mod.ffcraft.common.model.*;
-import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.net.PlatformCompat;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 

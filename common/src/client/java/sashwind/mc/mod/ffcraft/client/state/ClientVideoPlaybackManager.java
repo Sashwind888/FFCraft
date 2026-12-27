@@ -1,12 +1,12 @@
 package sashwind.mc.mod.ffcraft.client.state;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import sashwind.mc.mod.ffcraft.compat.NativeImageHelper;
+import sashwind.mc.mod.ffcraft.compat.render.NativeImageHelper;
 import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import sashwind.mc.mod.ffcraft.client.audio.OpenAlAudioPlayer;
-import sashwind.mc.mod.ffcraft.client.player.MpvPlayer;
+import sashwind.mc.mod.ffcraft.client.media.MpvPlayer;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackStatus;
 import sashwind.mc.mod.ffcraft.common.model.ScreenVertex;
 import sashwind.mc.mod.ffcraft.common.model.UvTransform;

@@ -1,0 +1,3 @@
+apply from: rootProject.file('common.gradle')
+
+useCompat('shared/26.1-26.3', '26.1')

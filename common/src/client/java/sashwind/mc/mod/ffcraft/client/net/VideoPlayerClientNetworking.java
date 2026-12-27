@@ -5,7 +5,7 @@ import sashwind.mc.mod.ffcraft.client.state.ClientVideoPlaybackManager;
 import sashwind.mc.mod.ffcraft.client.state.ClientVideoPlayerCache;
 import sashwind.mc.mod.ffcraft.common.model.*;
 import sashwind.mc.mod.ffcraft.common.net.NetworkCodec;
-import sashwind.mc.mod.ffcraft.compat.ClientNetCompat;
+import sashwind.mc.mod.ffcraft.compat.net.ClientNetCompat;
 
 public final class VideoPlayerClientNetworking {
 

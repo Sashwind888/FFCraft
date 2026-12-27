@@ -130,11 +130,7 @@ public interface GuiCompat {
 
         private static GuiCompat load() {
             String[] candidateClasses = {
-                "sashwind.mc.mod.ffcraft.compat.gui.GuiCompatImpl",
-                "sashwind.mc.mod.ffcraft.compat.gui.v26_4.GuiCompat26_4",
-                "sashwind.mc.mod.ffcraft.compat.gui.v26_3.GuiCompat26_3",
-                "sashwind.mc.mod.ffcraft.compat.gui.v26_2.GuiCompat26_2",
-                "sashwind.mc.mod.ffcraft.compat.gui.v26_1.GuiCompat26_1"
+                "sashwind.mc.mod.ffcraft.compat.gui.GuiCompatImpl"
             };
             for (String clazzName : candidateClasses) {
                 try {

@@ -3,7 +3,7 @@ package sashwind.mc.mod.ffcraft.server;
 import net.minecraft.server.level.ServerPlayer;
 import sashwind.mc.mod.ffcraft.common.model.*;
 import sashwind.mc.mod.ffcraft.common.net.NetworkCodec;
-import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.net.PlatformCompat;
 
 import java.util.UUID;
 import java.util.function.Function;

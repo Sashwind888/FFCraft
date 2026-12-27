@@ -14,7 +14,7 @@ import java.net.URI;
 import java.util.function.Consumer;
 
 /**
- * 兜底空实现（实际各版本均由 GuiCompatImpl / GuiCompat26_X 接管）。
+ * 兜底空实现（实际各版本均由 GuiCompatImpl 接管）。
  */
 public class FallbackGuiCompat implements GuiCompat {
 

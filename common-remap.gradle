@@ -25,6 +25,24 @@ fabricApi {
     }
 }
 
+ext.useCompat = { String... buckets ->
+    buckets.each { bucket ->
+        ['gui', 'net', 'render'].each { area ->
+            def base = rootProject.file("compat/${bucket}/${area}")
+            if (base.exists()) {
+                def mainJava = new File(base, 'src/main/java')
+                def mainRes = new File(base, 'src/main/resources')
+                def clientJava = new File(base, 'src/client/java')
+                def clientRes = new File(base, 'src/client/resources')
+                if (mainJava.exists()) sourceSets.main.java.srcDirs += [mainJava]
+                if (mainRes.exists()) sourceSets.main.resources.srcDirs += [mainRes]
+                if (clientJava.exists()) sourceSets.client.java.srcDirs += [clientJava]
+                if (clientRes.exists()) sourceSets.client.resources.srcDirs += [clientRes]
+            }
+        }
+    }
+}
+
 sourceSets {
     main {
         java.srcDirs += [rootProject.file('common/src/main/java')]
