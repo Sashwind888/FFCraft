@@ -1,16 +1,15 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatKeyEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatMouseEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatScreen;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 import sashwind.mc.mod.ffcraft.client.player.MpvNativeLoader;
 
 import java.net.URI;
@@ -18,7 +17,7 @@ import java.net.URI;
 /**
  * libmpv 安装界面 — 在标题画面之前弹出，引导用户安装原生库。
  */
-public class MpvInstallScreen extends Screen {
+public class MpvInstallScreen extends CompatScreen {
 
     private static boolean alreadyShown;
 
@@ -103,7 +102,7 @@ public class MpvInstallScreen extends Screen {
     private void openManual() {
         try {
             // 用 MC 自带的方式打开浏览器（java.awt.Desktop 在 MC 环境是 Headless）
-            Util.getPlatform().openUri(URI.create(MpvNativeLoader.getDownloadPageUrl()));
+            GuiCompat.openUriInBrowser(URI.create(MpvNativeLoader.getDownloadPageUrl()));
         } catch (Exception e) {
             System.err.println("[MpvInstall] 无法打开浏览器: " + e);
         }
@@ -115,7 +114,7 @@ public class MpvInstallScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void renderScreen(GuiCanvas graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0xC0101010);
 
         Font font = this.font;
@@ -166,7 +165,7 @@ public class MpvInstallScreen extends Screen {
             graphics.text(font, err, cx + (cw - font.width(err)) / 2, cy + 110, 0xFFFF6666);
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        renderSuperScreen(graphics, mouseX, mouseY, delta);
 
         // ---- 镜像下拉选择（最后渲染置顶，展开的选项盖住下方按钮）----
         String curMirror = MpvNativeLoader.getMirrorName(MpvNativeLoader.getSelectedMirror());
@@ -197,7 +196,7 @@ public class MpvInstallScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean onMouseClicked(CompatMouseEvent event, boolean doubleClick) {
         int mx = (int) event.x(), my = (int) event.y();
 
         // 镜像下拉框：切换展开/收起
@@ -219,13 +218,13 @@ public class MpvInstallScreen extends Screen {
             mirrorMenuOpen = false;
         }
 
-        return super.mouseClicked(event, doubleClick);
+        return superMouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean keyPressed(KeyEvent e) {
-        if (e.key() == GLFW.GLFW_KEY_ESCAPE) { closeScreen(); return true; }
-        return super.keyPressed(e);
+    public boolean onKeyPressed(CompatKeyEvent e) {
+        if (e.key() == InputConstants.KEY_ESCAPE) { closeScreen(); return true; }
+        return superKeyPressed(e);
     }
 
     @Override
@@ -237,7 +236,7 @@ public class MpvInstallScreen extends Screen {
         return mx >= rx && mx <= rx + rw && my >= ry && my <= ry + rh;
     }
 
-    private static void drawBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+    private static void drawBorder(GuiCanvas g, int x, int y, int w, int h, int c) {
         g.fill(x, y, x + w, y + 1, c);
         g.fill(x, y + h - 1, x + w, y + h, c);
         g.fill(x, y, x + 1, y + h, c);

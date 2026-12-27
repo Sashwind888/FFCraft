@@ -1,14 +1,16 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatCharEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatKeyEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatMouseEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatWidget;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +19,7 @@ import java.util.List;
  * 覆盖式容器 - 像 Windows 窗口一样叠加在屏幕上
  * 支持模态、自动焦点管理、事件转发
  */
-public class OverlayContainer extends AbstractWidget {
+public class OverlayContainer extends CompatWidget {
     private final List<AbstractWidget> children = new ArrayList<>();
     private boolean modal = true;
     private AbstractWidget focusedChild = null; // 当前获得焦点的子控件
@@ -89,7 +91,7 @@ public class OverlayContainer extends AbstractWidget {
             }
         } else {
             // 获得焦点：恢复之前的焦点子控件，或自动聚焦第一个
-            if (this.focusedChild != null && this.focusedChild.visible && this.focusedChild.isActive()) {
+            if (GuiCompat.isVisible(this.focusedChild) && this.focusedChild.isActive()) {
                 this.focusedChild.setFocused(true);
             } else {
                 // 之前的焦点子控件已不可用，清除并重新查找
@@ -104,7 +106,7 @@ public class OverlayContainer extends AbstractWidget {
      */
     public boolean focusFirst() {
         for (AbstractWidget child : this.children) {
-            if (child.visible && child.isActive() && child instanceof GuiEventListener) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child instanceof GuiEventListener) {
                 setFocusedChild(child);
                 return true;
             }
@@ -119,7 +121,7 @@ public class OverlayContainer extends AbstractWidget {
     // ==================== 渲染 ====================
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void renderWidget(GuiCanvas graphics, int mouseX, int mouseY, float delta) {
         if (!this.visible) return;
 
         // 1. 半透明遮罩
@@ -142,8 +144,8 @@ public class OverlayContainer extends AbstractWidget {
 
         // 3. 渲染所有子控件
         for (AbstractWidget child : this.children) {
-            if (child.visible) {
-                child.extractRenderState(graphics, mouseX, mouseY, delta);
+            if (GuiCompat.isVisible(child)) {
+                GuiCompat.renderChildWidget(child, graphics, mouseX, mouseY, delta);
             }
         }
     }
@@ -152,7 +154,7 @@ public class OverlayContainer extends AbstractWidget {
     // --- Event API (MouseButtonEvent) — Screen 默认分派调用此签名 ---
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean onMouseClicked(CompatMouseEvent event, boolean doubleClick) {
         if (!this.visible || !this.isActive()) return false;
 
         double mouseX = event.x();
@@ -166,8 +168,8 @@ public class OverlayContainer extends AbstractWidget {
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive() && child.isMouseOver(mouseX, mouseY)) {
-                if (child.mouseClicked(event, doubleClick)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child.isMouseOver(mouseX, mouseY)) {
+                if (GuiCompat.mouseClicked(child, event, doubleClick)) {
                     setFocusedChild(child);
                     return true;
                 }
@@ -175,55 +177,55 @@ public class OverlayContainer extends AbstractWidget {
         }
 
         setFocusedChild(null);
-        return super.mouseClicked(event, doubleClick);
+        return superMouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean onMouseReleased(CompatMouseEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive()) {
-                if (child.mouseReleased(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive()) {
+                if (GuiCompat.mouseReleased(child, event)) {
                     return true;
                 }
             }
         }
-        return super.mouseReleased(event);
+        return superMouseReleased(event);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean onMouseDragged(CompatMouseEvent event, double dx, double dy) {
         if (!this.visible || !this.isActive()) return false;
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive()) {
-                if (child.mouseDragged(event, dx, dy)) {
+            if (GuiCompat.isVisible(child) && child.isActive()) {
+                if (GuiCompat.mouseDragged(child, event, dx, dy)) {
                     return true;
                 }
             }
         }
-        return super.mouseDragged(event, dx, dy);
+        return superMouseDragged(event, dx, dy);
     }
 
     // ==================== 键盘事件转发（优先焦点） ====================
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
+    public boolean onKeyPressed(CompatKeyEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
         // ESC 关闭弹窗
-        if (event.key() == 256) {
+        if (event.isEscape()) {
             this.visible = false;
             setFocusedChild(null);
             return true;
         }
 
         // 优先交给当前焦点子控件
-        if (this.focusedChild != null && this.focusedChild.visible && this.focusedChild.isActive()) {
-            if (this.focusedChild.keyPressed(event)) {
+        if (GuiCompat.isVisible(this.focusedChild) && this.focusedChild.isActive()) {
+            if (GuiCompat.keyPressed(this.focusedChild, event)) {
                 return true;
             }
         }
@@ -231,56 +233,56 @@ public class OverlayContainer extends AbstractWidget {
         // 否则遍历所有子控件（但跳过焦点控件，避免重复）
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive() && child != this.focusedChild) {
-                if (child.keyPressed(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child != this.focusedChild) {
+                if (GuiCompat.keyPressed(child, event)) {
                     return true;
                 }
             }
         }
 
-        return super.keyPressed(event);
+        return superKeyPressed(event);
     }
 
     @Override
-    public boolean keyReleased(KeyEvent event) {
+    public boolean onKeyReleased(CompatKeyEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
-        if (this.focusedChild != null && this.focusedChild.visible && this.focusedChild.isActive()) {
-            if (this.focusedChild.keyReleased(event)) {
+        if (GuiCompat.isVisible(this.focusedChild) && this.focusedChild.isActive()) {
+            if (GuiCompat.keyReleased(this.focusedChild, event)) {
                 return true;
             }
         }
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive() && child != this.focusedChild) {
-                if (child.keyReleased(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child != this.focusedChild) {
+                if (GuiCompat.keyReleased(child, event)) {
                     return true;
                 }
             }
         }
-        return super.keyReleased(event);
+        return superKeyReleased(event);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
+    public boolean onCharTyped(CompatCharEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
-        if (this.focusedChild != null && this.focusedChild.visible && this.focusedChild.isActive()) {
-            if (this.focusedChild.charTyped(event)) {
+        if (GuiCompat.isVisible(this.focusedChild) && this.focusedChild.isActive()) {
+            if (GuiCompat.charTyped(this.focusedChild, event)) {
                 return true;
             }
         }
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive() && child != this.focusedChild) {
-                if (child.charTyped(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child != this.focusedChild) {
+                if (GuiCompat.charTyped(child, event)) {
                     return true;
                 }
             }
         }
-        return super.charTyped(event);
+        return superCharTyped(event);
     }
 
     // ==================== 辅助方法 ====================

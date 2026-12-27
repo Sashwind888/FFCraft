@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "sashwind.mc.mod.ffcraft.mixin.client",
+  "compatibilityLevel": "${mixin_compat_level}",
+  "client": [
+    "NativeImageAccessor",
+    "AbstractWidgetAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

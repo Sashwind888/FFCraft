@@ -1,0 +1,140 @@
+apply plugin: 'net.fabricmc.fabric-loom-remap'
+apply plugin: 'maven-publish'
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "ffcraft" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+fabricApi {
+    configureDataGeneration {
+        client = true
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDirs += [rootProject.file('common/src/main/java')]
+        resources.srcDirs += [rootProject.file('common/src/main/resources')]
+    }
+    client {
+        java.srcDirs += [rootProject.file('common/src/client/java')]
+        resources.srcDirs += [rootProject.file('common/src/client/resources')]
+    }
+}
+
+repositories {
+    maven { url 'https://jitpack.io' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // JNA — libmpv 绑定
+    implementation 'net.java.dev.jna:jna:5.14.0'
+    include 'net.java.dev.jna:jna:5.14.0'
+
+    // Apache Commons Compress — tar.gz / 7z 解压支持
+    implementation 'org.apache.commons:commons-compress:1.27.1'
+    include 'org.apache.commons:commons-compress:1.27.1'
+
+    // 多边形三角剖分
+    implementation "io.github.earcut4j:earcut4j:2.2.2"
+    include "io.github.earcut4j:earcut4j:2.2.2"
+}
+
+def targetJavaVersion = project.hasProperty('target_java_version') ? Integer.parseInt(project.target_java_version.toString()) : 21
+def mixinCompatLevel = "JAVA_${targetJavaVersion}"
+def extraMixins = project.hasProperty('extra_mixins') ? project.extra_mixins.toString() : ""
+
+processResources {
+    inputs.property "archives_base_name", project.archives_base_name
+    inputs.property "mod_description", project.mod_description
+    inputs.property "mod_authors", project.mod_authors
+    inputs.property "mod_contact", project.mod_contact
+    inputs.property "mod_license", project.mod_license
+    inputs.property "mod_version", project.version
+    inputs.property "minecraft_dependency", project.minecraft_dependency
+    inputs.property "loader_version", project.loader_version
+    inputs.property "mixin_compat_level", mixinCompatLevel
+    inputs.property "extra_mixins", extraMixins
+
+    filteringCharset "UTF-8"
+
+    filesMatching("fabric.mod.template.json") {
+        expand(
+            "archives_base_name": project.archives_base_name,
+            "mod_description": project.mod_description,
+            "mod_license": project.mod_license,
+            "mod_authors": project.mod_authors,
+            "mod_contact": project.mod_contact,
+            "mod_version": project.version,
+            "minecraft_dependency": project.minecraft_dependency,
+            "loader_version": project.loader_version,
+            "extra_mixins": extraMixins
+        )
+        name = "fabric.mod.json"
+    }
+
+    filesMatching(["ffcraft.mixins.json", "ffcraft.client.mixins.json", "ffcraft.legacy.client.mixins.json"]) {
+        expand("mixin_compat_level": mixinCompatLevel)
+    }
+}
+
+tasks.named('processClientResources') {
+    inputs.property "mixin_compat_level", mixinCompatLevel
+    filteringCharset "UTF-8"
+    filesMatching(["ffcraft.client.mixins.json", "ffcraft.legacy.client.mixins.json"]) {
+        expand("mixin_compat_level": mixinCompatLevel)
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn rootProject.tasks.named('checkMpvNative')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
+        it.options.release.set(targetJavaVersion)
+    }
+}
+
+java {
+    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
+    if (JavaVersion.current() < javaVersion) {
+        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    }
+    withSourcesJar()
+}
+
+jar {
+    from("${rootDir}/LICENSE") {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+        }
+    }
+}

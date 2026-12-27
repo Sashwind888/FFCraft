@@ -1,6 +1,8 @@
 package sashwind.mc.mod.ffcraft.client.state;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import sashwind.mc.mod.ffcraft.compat.NativeImageHelper;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import sashwind.mc.mod.ffcraft.client.audio.OpenAlAudioPlayer;
@@ -131,12 +133,8 @@ public class ClientVideoPlaybackManager {
     private static NativeImage getOrCreatePlaceholder() {
         if (placeholderImage != null) return placeholderImage;
         try {
-            var manager = Minecraft.getInstance().getResourceManager();
-            var res = manager.getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("ffcraft", "music.png"));
-            if (res.isPresent()) {
-                placeholderImage = NativeImage.read(res.get().open());
-                return placeholderImage;
-            }
+            placeholderImage = GuiCompat.loadTexture("ffcraft", "music.png");
+            return placeholderImage;
         } catch (Exception ignored) {}
         int w = 320, h = 180;
         placeholderImage = new NativeImage(NativeImage.Format.RGBA, w, h, false);
@@ -173,10 +171,14 @@ public class ClientVideoPlaybackManager {
         int dw = Math.max(2, (int) (sw * scale));
         int dh = Math.max(2, (int) (sh * scale));
         NativeImage dst = new NativeImage(NativeImage.Format.RGBA, dw, dh, false);
+        long srcPtr = NativeImageHelper.getPointer(src);
+        long dstPtr = NativeImageHelper.getPointer(dst);
         for (int y = 0; y < dh; y++) {
+            int sy = y * sh / dh;
             for (int x = 0; x < dw; x++) {
-                int sx = x * sw / dw, sy = y * sh / dh;
-                dst.setPixel(x, y, src.getPixel(sx, sy));
+                int sx = x * sw / dw;
+                int pixel = org.lwjgl.system.MemoryUtil.memGetInt(srcPtr + ((long) (sy * sw + sx) << 2));
+                org.lwjgl.system.MemoryUtil.memPutInt(dstPtr + ((long) (y * dw + x) << 2), pixel);
             }
         }
         return dst;
@@ -216,8 +218,8 @@ public class ClientVideoPlaybackManager {
             borderCache = new NativeImage(NativeImage.Format.RGBA, dw, dh, false);
             borderCacheW = dw; borderCacheH = dh;
         }
-        java.nio.ByteBuffer d = org.lwjgl.system.MemoryUtil.memByteBuffer(borderCache.getPointer(), dw * dh * 4);
-        java.nio.ByteBuffer s = org.lwjgl.system.MemoryUtil.memByteBuffer(src.getPointer(), sw * sh * 4);
+        java.nio.ByteBuffer d = org.lwjgl.system.MemoryUtil.memByteBuffer(NativeImageHelper.getPointer(borderCache), dw * dh * 4);
+        java.nio.ByteBuffer s = org.lwjgl.system.MemoryUtil.memByteBuffer(NativeImageHelper.getPointer(src), sw * sh * 4);
         // 顶/底黑边行
         for (int x = 0; x < dw; x++) {
             d.putInt(x * 4, 0xFF000000);
@@ -584,9 +586,9 @@ public class ClientVideoPlaybackManager {
                 } else {
                     // 玩家在球体外部：根据表面距离衰减与方位平衡
                     double distToSurface = distToCenter - r;
-                    float distVol = (float) Math.clamp(1.0 / Math.max(1, distToSurface / 16.0), 0, 1);
+                    float distVol = (float) Math.max(0.0, Math.min(1.0, 1.0 / Math.max(1, distToSurface / 16.0)));
                     var toScr = new net.minecraft.world.phys.Vec3(cx - cam.getX(), 0, cz - cam.getZ()).normalize();
-                    float pan = (float) Math.clamp(right.dot(toScr), -1, 1);
+                    float pan = (float) Math.max(-1.0, Math.min(1.0, right.dot(toScr)));
                     lVol = distVol * u * leftFactor  * (float) Math.sqrt((1 - pan) / 2);
                     rVol = distVol * u * rightFactor * (float) Math.sqrt((1 + pan) / 2);
                 }
@@ -601,10 +603,10 @@ public class ClientVideoPlaybackManager {
                 double dy = cy - cam.getEyeY();
                 double dz = cz - cam.getZ();
                 double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                float distVol = (float) Math.clamp(1.0 / Math.max(1, dist / 16.0), 0, 1);
+                float distVol = (float) Math.max(0.0, Math.min(1.0, 1.0 / Math.max(1, dist / 16.0)));
 
                 var toScr = new net.minecraft.world.phys.Vec3(dx, 0, dz).normalize();
-                float pan = (float) Math.clamp(right.dot(toScr), -1, 1);
+                float pan = (float) Math.max(-1.0, Math.min(1.0, right.dot(toScr)));
 
                 lVol = distVol * u * leftFactor  * (float) Math.sqrt((1 - pan) / 2);
                 rVol = distVol * u * rightFactor * (float) Math.sqrt((1 + pan) / 2);

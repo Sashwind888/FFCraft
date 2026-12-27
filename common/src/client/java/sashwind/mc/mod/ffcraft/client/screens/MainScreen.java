@@ -1,16 +1,18 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatCharEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatKeyEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatMouseEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatScreen;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatWidget;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 import sashwind.mc.mod.ffcraft.client.net.VideoPlayerClientNetworking;
 import sashwind.mc.mod.ffcraft.client.player.MpvNativeLoader;
@@ -26,7 +28,7 @@ import java.net.URI;
 
 import java.util.*;
 
-public class MainScreen extends Screen {
+public class MainScreen extends CompatScreen {
 
     // ==================== 布局常量 ====================
     static final int HEADER_H     = 24;
@@ -83,14 +85,14 @@ public class MainScreen extends Screen {
     private boolean renameInputInitialized; // 防止 syncRenameInput 每帧覆盖用户输入
 
     // ==================== 内部 Widget：放在 Area 里渲染 ====================
-    private class TabContentWidget extends net.minecraft.client.gui.components.AbstractWidget {
+    private class TabContentWidget extends CompatWidget {
         final int tabIdx;
         TabContentWidget(int tabIdx, int x, int y, int w, int h) {
             super(x, y, w, h, Component.empty());
             this.tabIdx = tabIdx;
         }
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
+        public void renderWidget(GuiCanvas g, int mx, int my, float d) {
             if (!hasSelectedPlayer()) return;
             VideoPlayerData p = getSelectedPlayer();
             int px = this.getX(), py = this.getY(), pw = this.width;
@@ -103,10 +105,10 @@ public class MainScreen extends Screen {
         @Override
         protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput o) {}
         // 鼠标事件由 MainScreen 统一处理，不在此消费
-        @Override public boolean mouseClicked(MouseButtonEvent e, boolean d) { return false; }
-        @Override public boolean mouseReleased(MouseButtonEvent e) { return false; }
-        @Override public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) { return false; }
-        @Override public boolean mouseScrolled(double mx, double my, double sx, double sy) { return false; }
+        @Override public boolean onMouseClicked(CompatMouseEvent e, boolean d) { return false; }
+        @Override public boolean onMouseReleased(CompatMouseEvent e) { return false; }
+        @Override public boolean onMouseDragged(CompatMouseEvent e, double dx, double dy) { return false; }
+        @Override public boolean onMouseScrolled(double mx, double my, double sx, double sy) { return false; }
     }
 
     // ==================== 访问器 ====================
@@ -156,11 +158,11 @@ public class MainScreen extends Screen {
         addRenderableWidget(urlInput);
 
         renameInput = new EditBox(this.font, 0, 0, 100, 16, Component.translatable("key.screens.mainscreen.placeholder.rename"));
-        renameInput.setMaxLength(64); renameInput.visible = false;
+        renameInput.setMaxLength(64); GuiCompat.setVisible(renameInput, false);
         addRenderableWidget(renameInput);
 
         valueEditBox = new EditBox(this.font, 0, 0, 80, 16, Component.translatable("key.screens.mainscreen.placeholder.value"));
-        valueEditBox.setMaxLength(10); valueEditBox.visible = false;
+        valueEditBox.setMaxLength(10); GuiCompat.setVisible(valueEditBox, false);
         addRenderableWidget(valueEditBox);
 
         // 左侧面板按钮
@@ -204,9 +206,9 @@ public class MainScreen extends Screen {
 
     private void updateMpvOverlayButtons() {
         boolean vis = showMpvPrompt;
-        mpvDownloadBtn.visible = vis;
-        mpvManualBtn.visible = vis;
-        mpvDismissBtn.visible = vis;
+        GuiCompat.setVisible(mpvDownloadBtn, vis);
+        GuiCompat.setVisible(mpvManualBtn, vis);
+        GuiCompat.setVisible(mpvDismissBtn, vis);
         if (!vis) return;
 
         mpvBoxX = (this.width  - mpvBoxW) / 2;
@@ -329,7 +331,7 @@ public class MainScreen extends Screen {
 
     // ==================== 主渲染 ====================
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void renderScreen(GuiCanvas graphics, int mouseX, int mouseY, float delta) {
         syncCache();
         graphics.fill(0, 0, this.width, this.height, 0xC0101010);
 
@@ -350,7 +352,7 @@ public class MainScreen extends Screen {
 
         // === 右侧面板：Area 负责 scissor + 滚动 + 滚动条，TabContentWidget 负责内容 ===
         if (hasSelectedPlayer() && rightPaneArea != null) {
-            rightPaneArea.extractWidgetRenderState(graphics, mouseX, mouseY, delta);
+            rightPaneArea.renderWidget(graphics, mouseX, mouseY, delta);
         }
 
         // 空状态提示
@@ -359,13 +361,13 @@ public class MainScreen extends Screen {
         }
 
         updateWidgetVisibility();
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        renderSuperScreen(graphics, mouseX, mouseY, delta);
 
         // === mpv 下载浮层（渲染在最上层） ===
         if (showMpvPrompt) renderMpvOverlay(graphics, mouseX, mouseY);
     }
 
-    private void renderMpvOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    private void renderMpvOverlay(GuiCanvas graphics, int mouseX, int mouseY) {
         // 半透明遮罩
         graphics.fill(0, 0, this.width, this.height, 0xAA000000);
 
@@ -444,7 +446,7 @@ public class MainScreen extends Screen {
     }
 
     // ==================== 播放控制页签 ====================
-    private void renderPlaybackTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void renderPlaybackTab(GuiCanvas graphics, int mouseX, int mouseY,
                                     VideoPlayerData player, int px, int py, int pw) {
         PlaybackState pb = player.playbackState();
         int curY = py;
@@ -527,7 +529,7 @@ public class MainScreen extends Screen {
     }
 
     // ==================== 播放列表页签 ====================
-    private void renderPlaylistTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void renderPlaylistTab(GuiCanvas graphics, int mouseX, int mouseY,
                                     VideoPlayerData player, int px, int py, int pw) {
         PlaybackState pb = player.playbackState();
         List<VideoSource> playlist = player.playlist();
@@ -567,7 +569,7 @@ public class MainScreen extends Screen {
     }
 
     // ==================== 屏幕设置页签 ====================
-    private void renderScreenTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void renderScreenTab(GuiCanvas graphics, int mouseX, int mouseY,
                                   VideoPlayerData player, int px, int py, int pw) {
         List<VideoScreenData> screens = player.screens();
         if (screens.isEmpty()) {
@@ -600,7 +602,7 @@ public class MainScreen extends Screen {
             int n = screen.vertices().size();
             coordStr = String.format("  ·  (%.0f, %.0f, %.0f)", cx / n, cy / n, cz / n);
         }
-        graphics.text(this.font, screen.dimension().identifier() + "  ·  " + screen.vertices().size()
+        graphics.text(this.font, PlatformCompat.levelKeyId(screen.dimension()) + "  ·  " + screen.vertices().size()
                         + "  " + tx("key.screens.mainscreen.label.vertices") + coordStr,
                 px + 2, curY + ENTRY_H, 0xFF888888);
         curY += ENTRY_H * 2 + 4;
@@ -667,7 +669,7 @@ public class MainScreen extends Screen {
         drawUniBtn(graphics, px + 178, curY, 54, 20, tx("key.screens.mainscreen.button.delete_screen"), mouseX, mouseY);
     }
 
-    private void renderSphereScreenTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void renderSphereScreenTab(GuiCanvas graphics, int mouseX, int mouseY,
                                        VideoPlayerData player, VideoScreenData screen, int px, int py, int pw) {
         int curY = py + 4;
         graphics.text(this.font, "🌐 " + screen.name() + " (" + tx("key.screens.mainscreen.button.new_sphere") + ")", px + 2, curY, 0xFF55FFFF);
@@ -677,7 +679,7 @@ public class MainScreen extends Screen {
             var bp = screen.vertices().get(0);
             coordStr = String.format("  ·  底点: (%.1f, %.1f, %.1f)", bp.x(), bp.y(), bp.z());
         }
-        graphics.text(this.font, screen.dimension().identifier() + coordStr, px + 2, curY + ENTRY_H, 0xFF888888);
+        graphics.text(this.font, PlatformCompat.levelKeyId(screen.dimension()) + coordStr, px + 2, curY + ENTRY_H, 0xFF888888);
         curY += ENTRY_H * 2 + 4;
 
         // 屏幕选择器（多屏幕时）
@@ -734,12 +736,12 @@ public class MainScreen extends Screen {
         drawUniBtn(graphics, px + 178, curY, 54, 20, tx("key.screens.mainscreen.button.delete_screen"), mouseX, mouseY);
     }
 
-    private void rectBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+    private void rectBorder(GuiCanvas g, int x, int y, int w, int h, int c) {
         g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c);
         g.fill(x, y, x + 1, y + h, c); g.fill(x + w - 1, y, x + w, y + h, c);
     }
 
-    private int renderSliderRow(GuiGraphicsExtractor g, int px, int y, String label,
+    private int renderSliderRow(GuiCanvas g, int px, int y, String label,
                                  float frac, String val, int idx, int mx, int my) {
         g.text(this.font, label, px + 2, y + 2, 0xFFE0E0E0);
         g.text(this.font, val, scrSliderX + scrSliderW + 4, y + 2, 0xFFAAAAAA);
@@ -752,7 +754,7 @@ public class MainScreen extends Screen {
 
     // ==================== 鼠标事件 ====================
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean onMouseClicked(CompatMouseEvent event, boolean doubleClick) {
         int mx = (int) event.x(), my = (int) event.y();
 
         // mpv 浮层可见时，拦截所有点击，仅透传给浮层按钮/镜像下拉
@@ -774,9 +776,9 @@ public class MainScreen extends Screen {
                 }
                 mirrorMenuOpen = false; // 点选项外部 → 收起（不拦截，继续走按钮命中）
             }
-            if (mpvDownloadBtn.visible && mpvDownloadBtn.isMouseOver(mx, my)) return mpvDownloadBtn.mouseClicked(event, doubleClick);
-            if (mpvManualBtn.visible   && mpvManualBtn.isMouseOver(mx, my))   return mpvManualBtn.mouseClicked(event, doubleClick);
-            if (mpvDismissBtn.visible  && mpvDismissBtn.isMouseOver(mx, my))  return mpvDismissBtn.mouseClicked(event, doubleClick);
+            if (GuiCompat.isVisible(mpvDownloadBtn) && mpvDownloadBtn.isMouseOver(mx, my)) return GuiCompat.mouseClicked(mpvDownloadBtn, event, doubleClick);
+            if (GuiCompat.isVisible(mpvManualBtn)   && mpvManualBtn.isMouseOver(mx, my))   return GuiCompat.mouseClicked(mpvManualBtn, event, doubleClick);
+            if (GuiCompat.isVisible(mpvDismissBtn)  && mpvDismissBtn.isMouseOver(mx, my))  return GuiCompat.mouseClicked(mpvDismissBtn, event, doubleClick);
             return true; // 吃掉浮层外的所有点击
         }
 
@@ -796,7 +798,7 @@ public class MainScreen extends Screen {
         boolean valueActive = sliderEditMode != null && valueEditBox.isVisible();
         boolean clickOnValue = valueActive && inRect(mx, my, valueEditBox.getX(), valueEditBox.getY(), valueEditBox.getWidth(), valueEditBox.getHeight());
         if (clickOnValue) {
-            return super.mouseClicked(event, doubleClick);
+            return superMouseClicked(event, doubleClick);
         } else if (valueActive) {
             confirmSliderEdit();
         }
@@ -808,14 +810,14 @@ public class MainScreen extends Screen {
         }
 
         // Area 滚动条处理
-        if (rightPaneArea != null && rightPaneArea.mouseClicked(event, doubleClick)) return true;
+        if (rightPaneArea != null && rightPaneArea.onMouseClicked(event, doubleClick)) return true;
 
-        if (!hasSelectedPlayer()) return super.mouseClicked(event, doubleClick);
+        if (!hasSelectedPlayer()) return superMouseClicked(event, doubleClick);
 
         // 右侧面板内容：仅当鼠标在可见区域内才做滚动转换
         int availRH = this.height - rightPaneY - 10;
         if (my < rightPaneY || my > rightPaneY + availRH)
-            return super.mouseClicked(event, doubleClick);
+            return superMouseClicked(event, doubleClick);
 
         int pmy = scrollAdjY(my);
         int rp = rightPaneX;
@@ -858,7 +860,7 @@ public class MainScreen extends Screen {
                     createScreenFor(getSelectedPlayer(), 0, 5.0);
                 if (inRect(mx, pmy, rp + 120, scrSaveBtnY, 54, 20) && hasSelectedPlayer())
                     createScreenFor(getSelectedPlayer(), 1, 5.0);
-                return super.mouseClicked(event, doubleClick);
+                return superMouseClicked(event, doubleClick);
             }
 
             VideoScreenData screen = getSelectedScreen();
@@ -950,13 +952,13 @@ public class MainScreen extends Screen {
             }
         }
 
-        return super.mouseClicked(event, doubleClick);
+        return superMouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean onMouseReleased(CompatMouseEvent event) {
         // Area 滚动条释放
-        if (rightPaneArea != null && rightPaneArea.mouseReleased(event)) return true;
+        if (rightPaneArea != null && rightPaneArea.onMouseReleased(event)) return true;
 
         if (seekBar.dragging && hasSelectedPlayer()) { seekBar.finishDrag(getSelectedPlayer().id()); sliderDragging = null; return true; }
         if ("volume".equals(sliderDragging)) { sliderDragging = null; return true; }
@@ -964,11 +966,11 @@ public class MainScreen extends Screen {
         if (sliderDragging != null) { sliderDragging = null; uvEditor.markEdited(); saveUV(); return true; }
         if (uvEditor.isEditing()) { uvEditor.finishDrag(); dragLockedScroll = 0; saveUV(); return true; }
         if (panningUV) { panningUV = false; dragLockedScroll = 0; return true; }
-        return super.mouseReleased(event);
+        return superMouseReleased(event);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean onMouseDragged(CompatMouseEvent event, double dx, double dy) {
         int mx = (int) event.x();
 
         // 优先处理正在拖动的滑块 / 进度条（避免 Area 滚动条误抢）
@@ -977,15 +979,15 @@ public class MainScreen extends Screen {
         if (sliderDragging != null) { updateScreenSliderFromMouse(mx); return true; }
 
         // Area 滚动条拖拽
-        if (rightPaneArea != null && rightPaneArea.mouseDragged(event, dx, dy)) return true;
+        if (rightPaneArea != null && rightPaneArea.onMouseDragged(event, dx, dy)) return true;
 
         if (uvEditor.isEditing()) { uvEditor.mouseDragged(mx, (int) event.y() + dragLockedScroll); return true; }
         if (panningUV) { uvEditor.panDrag(mx, (int) event.y() + dragLockedScroll, dx, dy); return true; }
-        return super.mouseDragged(event, dx, dy);
+        return superMouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double sx, double sy) {
+    public boolean onMouseScrolled(double mouseX, double mouseY, double sx, double sy) {
         int mx = (int) mouseX, my = (int) mouseY;
 
         // 左侧面板滚动
@@ -1003,40 +1005,40 @@ public class MainScreen extends Screen {
         if (activeTab == 2 && hasSelectedScreen() && !getSelectedScreen().isSphere() && uvEditor.zoomWheel(mx, scrollAdjY(my), sy)) return true;
 
         // Area 外层滚动（仅内容超出时才消费事件）
-        if (rightPaneArea != null && rightPaneArea.mouseScrolled(mouseX, mouseY, sx, sy)) return true;
+        if (rightPaneArea != null && rightPaneArea.onMouseScrolled(mouseX, mouseY, sx, sy)) return true;
 
-        return super.mouseScrolled(mouseX, mouseY, sx, sy);
+        return superMouseScrolled(mouseX, mouseY, sx, sy);
     }
 
     // ==================== 键盘事件 ====================
     @Override
-    public boolean keyPressed(KeyEvent e) {
-        if (rightPaneArea != null && rightPaneArea.keyPressed(e)) return true;
+    public boolean onKeyPressed(CompatKeyEvent e) {
+        if (rightPaneArea != null && rightPaneArea.onKeyPressed(e)) return true;
 
         int k = e.key();
-        if (k == GLFW.GLFW_KEY_ENTER && valueEditBox.isVisible()) { confirmSliderEdit(); return true; }
-        if (k == GLFW.GLFW_KEY_ESCAPE && valueEditBox.isVisible()) { cancelSliderEdit(); return true; }
-        if (k == GLFW.GLFW_KEY_ENTER && leftPanel.isRenameInputVisible()) { confirmRename(); return true; }
-        if (k == GLFW.GLFW_KEY_ESCAPE && leftPanel.isRenameInputVisible())
-        { leftPanel.cancelRename(); renameInput.visible = false; renameInputInitialized = false; resetEditBox(renameInput); return true; }
-        if (k == GLFW.GLFW_KEY_SPACE && activeTab == 0 && hasSelectedPlayer()
+        if (k == InputConstants.KEY_RETURN && valueEditBox.isVisible()) { confirmSliderEdit(); return true; }
+        if (k == InputConstants.KEY_ESCAPE && valueEditBox.isVisible()) { cancelSliderEdit(); return true; }
+        if (k == InputConstants.KEY_RETURN && leftPanel.isRenameInputVisible()) { confirmRename(); return true; }
+        if (k == InputConstants.KEY_ESCAPE && leftPanel.isRenameInputVisible())
+        { leftPanel.cancelRename(); GuiCompat.setVisible(renameInput, false); renameInputInitialized = false; resetEditBox(renameInput); return true; }
+        if (k == InputConstants.KEY_SPACE && activeTab == 0 && hasSelectedPlayer()
                 && !valueEditBox.isVisible() && !renameInput.isVisible()) { togglePlayPause(); return true; }
-        if (k == GLFW.GLFW_KEY_S && ctrlDown() && activeTab == 2 && hasSelectedPlayer() && hasSelectedScreen())
+        if (k == InputConstants.KEY_S && ctrlDown() && activeTab == 2 && hasSelectedPlayer() && hasSelectedScreen())
         { saveUV(); return true; }
-        return super.keyPressed(e);
+        return superKeyPressed(e);
     }
 
     @Override
-    public boolean keyReleased(KeyEvent e) {
-        if (rightPaneArea != null && rightPaneArea.keyReleased(e)) return true;
-        return super.keyReleased(e);
+    public boolean onKeyReleased(CompatKeyEvent e) {
+        if (rightPaneArea != null && rightPaneArea.onKeyReleased(e)) return true;
+        return superKeyReleased(e);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent e) {
-        if (rightPaneArea != null && rightPaneArea.charTyped(e)) return true;
-        if (valueEditBox.isVisible()) { valueEditBox.charTyped(e); return true; }
-        return super.charTyped(e);
+    public boolean onCharTyped(CompatCharEvent e) {
+        if (rightPaneArea != null && rightPaneArea.onCharTyped(e)) return true;
+        if (valueEditBox.isVisible()) { GuiCompat.charTyped(valueEditBox, e); return true; }
+        return superCharTyped(e);
     }
 
     // ==================== Widget 可见性 ====================
@@ -1049,8 +1051,8 @@ public class MainScreen extends Screen {
             if (c == renameInput || c == valueEditBox) continue;
             String l = w.getMessage().getString();
             if (isAlwaysVisible(l)) continue;
-            if (c == urlInput) { w.visible = activeTab == 1 && hp; continue; }
-            if (addLabel.equals(l) || removeLabel.equals(l)) { w.visible = activeTab == 1 && hp; continue; }
+            if (c == urlInput) { GuiCompat.setVisible(w, activeTab == 1 && hp); continue; }
+            if (addLabel.equals(l) || removeLabel.equals(l)) { GuiCompat.setVisible(w, activeTab == 1 && hp); continue; }
         }
     }
 
@@ -1065,11 +1067,11 @@ public class MainScreen extends Screen {
     // ==================== 重命名 ====================
     private void syncRenameInput() {
         if (leftPanel.isRenameInputVisible()) {
-            renameInput.visible = true;
+            GuiCompat.setVisible(renameInput, true);
             renameInput.setX(leftPanel.getRenameInputX());
             renameInput.setY(leftPanel.getRenameInputY(cachedPlayers));
             renameInput.setWidth(leftPanel.getRenameInputW());
-            renameInput.setHeight(leftPanel.getRenameInputH());
+            GuiCompat.setHeight(renameInput, leftPanel.getRenameInputH());
             // 仅首次设置初始值，之后不再覆盖用户输入
             if (!renameInputInitialized) {
                 renameInput.setValue(leftPanel.getRenameTarget());
@@ -1077,7 +1079,7 @@ public class MainScreen extends Screen {
             }
             if (!renameInput.isFocused()) { setFocused(renameInput); renameInput.setFocused(true); }
         } else {
-            renameInput.visible = false;
+            GuiCompat.setVisible(renameInput, false);
             renameInputInitialized = false;
         }
     }
@@ -1090,7 +1092,7 @@ public class MainScreen extends Screen {
             else if (r.startsWith("screen:") && hasSelectedPlayer()) VideoPlayerClientNetworking.renameScreen(
                     getSelectedPlayer().id(), UUID.fromString(r.substring(7)), renameInput.getValue().trim());
         }
-        renameInput.visible = false;
+        GuiCompat.setVisible(renameInput, false);
         renameInputInitialized = false;
         resetEditBox(renameInput);
     }
@@ -1150,16 +1152,16 @@ public class MainScreen extends Screen {
             if (idx >= 0) {
                 int sy = scrSliderBaseY + idx * (SLIDER_H + 4);
                 int screenY = sy - (rightPaneArea != null ? rightPaneArea.getScrollOffset() : 0);
-                valueEditBox.visible = true;
+                GuiCompat.setVisible(valueEditBox, true);
                 valueEditBox.setX(scrSliderX);
                 valueEditBox.setY(screenY);
                 valueEditBox.setWidth(scrSliderW);
-                valueEditBox.setHeight(SLIDER_H);
+                GuiCompat.setHeight(valueEditBox, SLIDER_H);
                 return;
             }
         }
         if (valueEditBox.isVisible()) {
-            valueEditBox.visible = false;
+            GuiCompat.setVisible(valueEditBox, false);
         }
     }
 
@@ -1169,11 +1171,11 @@ public class MainScreen extends Screen {
         int idx = isSph ? 0 : Arrays.asList(SLIDER_KEYS).indexOf(k);
         int sy = scrSliderBaseY + idx * (SLIDER_H + 4);
         int screenY = sy - (rightPaneArea != null ? rightPaneArea.getScrollOffset() : 0);
-        valueEditBox.visible = true;
+        GuiCompat.setVisible(valueEditBox, true);
         valueEditBox.setX(scrSliderX);
         valueEditBox.setY(screenY);
         valueEditBox.setWidth(scrSliderW);
-        valueEditBox.setHeight(SLIDER_H);
+        GuiCompat.setHeight(valueEditBox, SLIDER_H);
         valueEditBox.setValue(String.format("%.2f", getSliderVal(k)));
         setFocused(valueEditBox);
         valueEditBox.setFocused(true);
@@ -1189,11 +1191,11 @@ public class MainScreen extends Screen {
                 uvEditor.markEdited(); saveUV();
             }
         } catch (NumberFormatException ignored) {}
-        valueEditBox.visible = false; sliderEditMode = null;
+        GuiCompat.setVisible(valueEditBox, false); sliderEditMode = null;
         resetEditBox(valueEditBox);
     }
 
-    private void cancelSliderEdit() { valueEditBox.visible = false; sliderEditMode = null; resetEditBox(valueEditBox); }
+    private void cancelSliderEdit() { GuiCompat.setVisible(valueEditBox, false); sliderEditMode = null; resetEditBox(valueEditBox); }
 
     private void updateScreenSliderFromMouse(int mx) {
         if (sliderDragging == null) return;
@@ -1306,7 +1308,7 @@ public class MainScreen extends Screen {
     private void resetEditBox(EditBox editBox) {
         if (editBox == null) return;
         editBox.setValue("");
-        editBox.moveCursorToStart(false);
+        GuiCompat.resetEditBoxCursor(editBox);
     }
     private void deleteSelectedVideo() {
         if (hasSelectedPlayer() && selectedVideoIndex >= 0 && selectedVideoIndex < getSelectedPlayer().playlist().size()) {
@@ -1349,7 +1351,7 @@ public class MainScreen extends Screen {
     }
 
     // ==================== 渲染工具 ====================
-    private void renderSlider(GuiGraphicsExtractor g, int x, int y, int w, int h,
+    private void renderSlider(GuiCanvas g, int x, int y, int w, int h,
                                float frac, String rLabel, boolean hover) {
         int barH = 4, barY = y + h / 2 - barH / 2;
         g.fill(x, barY, x + w, barY + barH, 0xFF222222);
@@ -1362,7 +1364,7 @@ public class MainScreen extends Screen {
         if (rLabel != null) g.text(this.font, rLabel, x + w + 6, y + 2, 0xFFAAAAAA);
     }
 
-    private void drawUniBtn(GuiGraphicsExtractor g, int x, int y, int w, int h, String t, int mx, int my) {
+    private void drawUniBtn(GuiCanvas g, int x, int y, int w, int h, String t, int mx, int my) {
         boolean hov = mx >= x && mx <= x + w && my >= y && my <= y + h;
         g.fill(x, y, x + w, y + h, hov ? BTN_BG_HOV : BTN_BG);
         g.fill(x, y, x + w, y + 1, BTN_BORDER);
@@ -1373,12 +1375,12 @@ public class MainScreen extends Screen {
         g.text(this.font, s, x + (w - this.font.width(s)) / 2, y + (h - 9) / 2 + 1, hov ? BTN_TEXT_HOV : BTN_TEXT);
     }
 
-    private void drawGrid(GuiGraphicsExtractor g, int x, int y, int w, int h, int cell) {
+    private void drawGrid(GuiCanvas g, int x, int y, int w, int h, int cell) {
         for (int gx = x; gx < x + w; gx += cell) g.fill(gx, y, gx + 1, y + h, 0x18FFFFFF);
         for (int gy = y; gy < y + h; gy += cell) g.fill(x, gy, x + w, gy + 1, 0x18FFFFFF);
     }
 
-    private void drawRect(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+    private void drawRect(GuiCanvas g, int x, int y, int w, int h, int c) {
         g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c);
         g.fill(x, y, x + 1, y + h, c); g.fill(x + w - 1, y, x + w, y + h, c);
     }
@@ -1396,9 +1398,7 @@ public class MainScreen extends Screen {
     }
 
     private static boolean ctrlDown() {
-        long w = Minecraft.getInstance().getWindow().handle();
-        return GLFW.glfwGetKey(w, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(w, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+        return GuiCompat.ctrlDown(Minecraft.getInstance());
     }
 
     private static Button btn(String t, Button.OnPress a, int x, int y, int w, int h) {

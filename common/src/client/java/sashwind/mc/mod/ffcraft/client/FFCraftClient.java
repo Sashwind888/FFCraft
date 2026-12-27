@@ -1,28 +1,22 @@
 package sashwind.mc.mod.ffcraft.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.TextureContents;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.InteractionResult;
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 import sashwind.mc.mod.ffcraft.FFCraft;
 import sashwind.mc.mod.drawlib.client.TopologyCompat;
 import sashwind.mc.mod.drawlib.client.WorldDraw;
+import sashwind.mc.mod.ffcraft.compat.NativeImageHelper;
 import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import com.mojang.blaze3d.platform.InputConstants;
 import sashwind.mc.mod.ffcraft.client.net.VideoPlayerClientNetworking;
 import sashwind.mc.mod.ffcraft.client.player.MpvNativeLoader;
 import sashwind.mc.mod.ffcraft.client.player.MpvPlayer;
@@ -82,15 +76,12 @@ public class FFCraftClient implements ClientModInitializer {
         MpvInstallScreen.markShown();
     }
 
-    KeyMapping.Category CATEGORY = KeyMapping.Category.register(
-            Identifier.fromNamespaceAndPath(FFCraft.MOD_ID, "custom_category")
-    );
-    KeyMapping openGuiKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+    KeyMapping openGuiKey = GuiCompat.registerOpenGuiKey(
             "key.ffcraft.opengui",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_G,
-            this.CATEGORY
-    ));
+            FFCraft.MOD_ID,
+            "custom_category",
+            InputConstants.KEY_G
+    );
 
 
     @Override
@@ -101,7 +92,7 @@ public class FFCraftClient implements ClientModInitializer {
 
         // MainScreen 已改为原版 Minecraft GUI，不再需要 ImGui 字体配置
 
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(FFCraft.MOD_ID, "before_chat"), HudRender::extract);
+        GuiCompat.attachHudBeforeChat(FFCraft.MOD_ID, "before_chat", HudRender::extract);
 
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (!world.isClientSide()) return InteractionResult.PASS;
@@ -127,10 +118,7 @@ public class FFCraftClient implements ClientModInitializer {
             Player.clientStart();
 
             try {
-                ResourceManager manager = Minecraft.getInstance().getResourceManager();
-                Identifier textureId = Identifier.fromNamespaceAndPath("ffcraft", "ffcraft.png");
-                TextureContents background_pic = TextureContents.load(manager, textureId);
-                pendingBackgroundImage = background_pic.image();
+                pendingBackgroundImage = GuiCompat.loadTexture("ffcraft", "ffcraft.png");
 
 //                pendingPlaceholderImage = createPlaceholderImage(16, 16);
 
@@ -198,7 +186,7 @@ public class FFCraftClient implements ClientModInitializer {
 
     private NativeImage createPlaceholderImage(int width, int height) {
         NativeImage img = new NativeImage(NativeImage.Format.RGBA, width, height, false);
-        long ptr = img.getPointer();
+        long ptr = NativeImageHelper.getPointer(img);
         java.nio.ByteBuffer buf = MemoryUtil.memByteBuffer(ptr, width * height * 4);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {

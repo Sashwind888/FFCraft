@@ -1,8 +1,6 @@
 package sashwind.mc.mod.ffcraft.server;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -11,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackMode;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackState;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackStatus;
+import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoPlayer;
 
 public final class VideoPlayerCommands {
@@ -24,62 +23,58 @@ public final class VideoPlayerCommands {
         d.register(Commands.literal("ffcraft")
             .then(Commands.literal("list").executes(VideoPlayerCommands::list))
             .then(Commands.literal("info")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(VideoPlayerCommands::info)))
             .then(Commands.literal("play")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(c -> control(c, PlaybackStatus.PLAYING))))
             .then(Commands.literal("pause")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(c -> control(c, PlaybackStatus.PAUSED))))
             .then(Commands.literal("stop")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(c -> control(c, PlaybackStatus.STOPPED))))
             .then(Commands.literal("next")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(VideoPlayerCommands::next)))
             .then(Commands.literal("prev")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(VideoPlayerCommands::prev)))
             .then(Commands.literal("volume")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
-                    .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                    .then(Commands.argument("value", PlatformCompat.integerArgument(0, 100))
                         .executes(VideoPlayerCommands::volume))))
             .then(Commands.literal("mode")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
-                    .then(Commands.argument("mode", StringArgumentType.word())
-                        .suggests((c, b) -> { b.suggest("顺序"); b.suggest("循环"); b.suggest("单曲"); b.suggest("随机"); return b.buildFuture(); })
+                    .then(Commands.argument("mode", PlatformCompat.wordArgument())
+                        .suggests(PlatformCompat.literalSuggestions("顺序", "循环", "单曲", "随机"))
                         .executes(VideoPlayerCommands::mode))))
             .then(Commands.literal("public")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(c -> setPublic(c, true))))
             .then(Commands.literal("private")
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", PlatformCompat.wordArgument())
                     .suggests(playerSuggestions())
                     .executes(c -> setPublic(c, false))))
         );
     }
 
-    private static com.mojang.brigadier.suggestion.SuggestionsBuilder suggestPlayers(com.mojang.brigadier.suggestion.SuggestionsBuilder b) {
-        for (ServerVideoPlayer p : VideoPlayerServerRuntime.getService().players()) b.suggest(p.name());
-        return b;
-    }
-
     private static com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> playerSuggestions() {
-        return (ctx, b) -> { suggestPlayers(b); return b.buildFuture(); };
+        return PlatformCompat.dynamicSuggestions(() ->
+                VideoPlayerServerRuntime.getService().players().stream().map(ServerVideoPlayer::name).toList());
     }
 
     private static ServerVideoPlayer resolve(CommandContext<CommandSourceStack> ctx) {
-        String name = StringArgumentType.getString(ctx, "player");
+        String name = PlatformCompat.getWordArgument(ctx, "player");
         return VideoPlayerServerRuntime.getService().players().stream()
                 .filter(p -> p.name().equals(name)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("播放器不存在: " + name));
@@ -148,7 +143,7 @@ public final class VideoPlayerCommands {
     private static int volume(CommandContext<CommandSourceStack> ctx) {
         try {
             ServerVideoPlayer p = resolve(ctx);
-            int v = IntegerArgumentType.getInteger(ctx, "value");
+            int v = PlatformCompat.getIntegerArgument(ctx, "value");
             PlaybackState next = new PlaybackState(p.playbackState().status(), p.playbackState().mode(), p.playbackState().currentIndex(), p.playbackState().progressSeconds(), v, p.playbackState().lastUpdatedEpochSeconds());
             VideoPlayerServerRuntime.getService().setPlaybackState(p.id(), next);
             VideoPlayerServerNetworking.syncAll();
@@ -160,7 +155,7 @@ public final class VideoPlayerCommands {
     private static int mode(CommandContext<CommandSourceStack> ctx) {
         try {
             ServerVideoPlayer p = resolve(ctx);
-            PlaybackMode mode = switch (StringArgumentType.getString(ctx, "mode")) {
+            PlaybackMode mode = switch (PlatformCompat.getWordArgument(ctx, "mode")) {
                 case "顺序" -> PlaybackMode.SEQUENTIAL;
                 case "循环" -> PlaybackMode.LOOP_LIST;
                 case "单曲" -> PlaybackMode.SINGLE_LOOP;

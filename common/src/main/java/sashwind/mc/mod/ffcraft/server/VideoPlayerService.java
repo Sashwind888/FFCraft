@@ -11,6 +11,7 @@ import sashwind.mc.mod.ffcraft.common.model.VideoPlayerSnapshot;
 import sashwind.mc.mod.ffcraft.common.model.VideoSource;
 import sashwind.mc.mod.ffcraft.common.model.ScreenChannelState;
 import sashwind.mc.mod.ffcraft.common.model.UvTransform;
+import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoPlayer;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoScreen;
 import sashwind.mc.mod.ffcraft.server.state.VideoPlayerMapper;
@@ -27,7 +28,7 @@ public class VideoPlayerService {
     private final VideoPlayerSavedData savedData;
     public VideoPlayerService(MinecraftServer server) {
         this.server = server;
-        this.savedData = VideoPlayerSavedData.get(getOverworld().getDataStorage());
+        this.savedData = PlatformCompat.getSavedData(getOverworld());
     }
 
     public VideoPlayerSnapshot snapshot() {

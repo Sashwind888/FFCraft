@@ -1,14 +1,13 @@
 package sashwind.mc.mod.ffcraft.client.player;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 import org.joml.Vector3d;
 import sashwind.mc.mod.drawlib.client.TopologyCompat;
 import sashwind.mc.mod.drawlib.client.WorldDraw;
@@ -224,7 +223,7 @@ public class Player {
         wd2.addVertices((float) (x - 0.07f), (float) (y + 0.07f), (float) (z - 0.07f), 15, 0.0F, 0.0F, 0.0f, 0.55f, 0.0f, 1.0f);
     }
 
-    public static void HUDrender(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
+    public static void HUDrender(GuiCanvas graphics) {
         net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
         if (isSetVertices != null) {
             ScreenCreationSession session = ClientScreenCreationManager.getActiveSession();

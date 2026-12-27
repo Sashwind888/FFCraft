@@ -2,7 +2,6 @@ package sashwind.mc.mod.ffcraft.mixin.client;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +20,7 @@ public abstract class EditBoxMixin {
     @Shadow
     private Font font;
 
-    @Inject(method = "updateTextPosition", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "updateTextPosition", at = @At("HEAD"), cancellable = true, require = 0)
     private void onUpdateTextPosition(CallbackInfo ci) {
         if (this.font == null) {
             ci.cancel();
@@ -32,7 +31,7 @@ public abstract class EditBoxMixin {
         }
         int len = this.value.length();
         if (this.displayPos < 0 || this.displayPos > len) {
-            this.displayPos = Mth.clamp(this.displayPos, 0, len);
+            this.displayPos = Math.max(0, Math.min(len, this.displayPos));
         }
     }
 }

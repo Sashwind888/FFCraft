@@ -1,6 +1,7 @@
 package sashwind.mc.mod.ffcraft.client.player;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import sashwind.mc.mod.ffcraft.compat.NativeImageHelper;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.NativeLibrary;
@@ -224,7 +225,7 @@ public class MpvPlayer {
         int fw = vw, fh = vh;
         NativeImage target = nextTarget(fw, fh);
 
-        long ptr = target.getPointer();
+        long ptr = NativeImageHelper.getPointer(target);
         int stride = fw * 4;
         MpvNative.MpvRenderParam[] params = MpvNative.MpvRenderParam.alloc(5);
         MpvNative.MpvRenderParam.set(params, 0, MpvNative.MPV_RENDER_PARAM_SW_SIZE,
@@ -601,7 +602,7 @@ public class MpvPlayer {
             targetW = w; targetH = h;
         }
         NativeImage t = targetPool[targetIndex];
-        if (t.isClosed()) { // 消费者已 close → 重建
+        if (NativeImageHelper.isClosed(t)) { // 消费者已 close → 重建
             t = new NativeImage(NativeImage.Format.RGBA, w, h, true);
             targetPool[targetIndex] = t;
         }

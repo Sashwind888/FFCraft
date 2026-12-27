@@ -27,11 +27,17 @@ fabricApi {
 
 sourceSets {
     main {
-        java.srcDirs += [rootProject.file('common/src/main/java')]
+        java.srcDirs += [
+            rootProject.file('common/src/main/java'),
+            rootProject.file('compat-net-26/src/main/java')
+        ]
         resources.srcDirs += [rootProject.file('common/src/main/resources')]
     }
     client {
-        java.srcDirs += [rootProject.file('common/src/client/java')]
+        java.srcDirs += [
+            rootProject.file('common/src/client/java'),
+            rootProject.file('compat-net-26/src/client/java')
+        ]
         resources.srcDirs += [rootProject.file('common/src/client/resources')]
     }
 }
@@ -59,10 +65,11 @@ dependencies {
     // 多边形三角剖分
     implementation "io.github.earcut4j:earcut4j:2.2.2"
     include "io.github.earcut4j:earcut4j:2.2.2"
-
-    // DrawLib 前置渲染库 (针对对应 MC 版本)
-    implementation files("${rootDir}/libs/${project.drawlib_jar}")
 }
+
+def targetJavaVersion = project.hasProperty('target_java_version') ? Integer.parseInt(project.target_java_version.toString()) : 25
+def mixinCompatLevel = "JAVA_${targetJavaVersion}"
+def extraMixins = project.hasProperty('extra_mixins') ? project.extra_mixins.toString() : ""
 
 processResources {
     inputs.property "archives_base_name", project.archives_base_name
@@ -73,6 +80,8 @@ processResources {
     inputs.property "mod_version", project.version
     inputs.property "minecraft_dependency", project.minecraft_dependency
     inputs.property "loader_version", project.loader_version
+    inputs.property "mixin_compat_level", mixinCompatLevel
+    inputs.property "extra_mixins", extraMixins
 
     filteringCharset "UTF-8"
 
@@ -85,9 +94,22 @@ processResources {
             "mod_contact": project.mod_contact,
             "mod_version": project.version,
             "minecraft_dependency": project.minecraft_dependency,
-            "loader_version": project.loader_version
+            "loader_version": project.loader_version,
+            "extra_mixins": extraMixins
         )
         name = "fabric.mod.json"
+    }
+
+    filesMatching(["ffcraft.mixins.json", "ffcraft.client.mixins.json", "ffcraft.legacy.client.mixins.json"]) {
+        expand("mixin_compat_level": mixinCompatLevel)
+    }
+}
+
+tasks.named('processClientResources') {
+    inputs.property "mixin_compat_level", mixinCompatLevel
+    filteringCharset "UTF-8"
+    filesMatching(["ffcraft.client.mixins.json", "ffcraft.legacy.client.mixins.json"]) {
+        expand("mixin_compat_level": mixinCompatLevel)
     }
 }
 
@@ -95,7 +117,6 @@ tasks.named('processResources') {
     dependsOn rootProject.tasks.named('checkMpvNative')
 }
 
-def targetJavaVersion = 25
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {

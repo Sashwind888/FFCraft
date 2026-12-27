@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.joml.Vector3d;
-import org.jspecify.annotations.Nullable;
 
 public class Three2Flat {
 
@@ -27,7 +26,7 @@ public class Three2Flat {
      * @return 切分后的面，类型存在于子类
      *
      */
-    public static List<Plane> splitPlanes(List<Vector3d> points, @Nullable List<Double> distances) {
+    public static List<Plane> splitPlanes(List<Vector3d> points, List<Double> distances) {
         int n = points != null ? points.size() : 0;
         if (n < 3) return List.of();
 
@@ -328,7 +327,7 @@ public class Three2Flat {
 
     // ============================ 工具类 =========================
 
-    private static void mergeCollinearPoints(List<Vector3d> points, @Nullable List<Double> distances) {
+    private static void mergeCollinearPoints(List<Vector3d> points, List<Double> distances) {
         if (points.size() <= 3) return;
 
         double epsilon = 0.0001;

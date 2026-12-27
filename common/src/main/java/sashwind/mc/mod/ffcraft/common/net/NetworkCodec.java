@@ -2,9 +2,9 @@ package sashwind.mc.mod.ffcraft.common.net;
 
 import com.google.gson.*;
 import sashwind.mc.mod.ffcraft.common.model.*;
+import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.core.registries.Registries;
 
 import java.util.*;
 
@@ -383,8 +383,7 @@ public final class NetworkCodec {
         }
         if (!dimStr.contains(":")) dimStr = "minecraft:" + dimStr; // "world" → "minecraft:world"
         String[] parts = dimStr.split(":", 2);
-        var dim = ResourceKey.create(Registries.DIMENSION,
-                net.minecraft.resources.Identifier.fromNamespaceAndPath(parts[0], parts[1]));
+        var dim = PlatformCompat.parseLevelKey(parts[0], parts[1]);
         List<ScreenVertex> verts = new ArrayList<>();
         for (var v : o.getAsJsonArray("vertices")) {
             var vo = v.getAsJsonObject();

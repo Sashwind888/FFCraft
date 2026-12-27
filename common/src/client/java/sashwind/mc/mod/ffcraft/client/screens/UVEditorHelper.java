@@ -1,7 +1,7 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 import net.minecraft.network.chat.Component;
 import org.joml.Vector3d;
 import sashwind.mc.mod.ffcraft.client.net.VideoPlayerClientNetworking;
@@ -55,7 +55,7 @@ public class UVEditorHelper {
 
     // ==================== 渲染 ====================
 
-    public void render(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY,
+    public void render(GuiCanvas graphics, Font font, int mouseX, int mouseY,
                        VideoPlayerData player, VideoScreenData screen,
                        int px, int py, int pw, int ph) {
         uvX = px; uvY = py; uvW = pw; uvH = ph;
@@ -130,7 +130,7 @@ public class UVEditorHelper {
     /**
      * 绘制以视频中心为原点的物理正交坐标系（红轴 +U，绿轴 +V）
      */
-    private void drawCoordinateSystem(GuiGraphicsExtractor g, Font font, float vcx, float vcy, float vidH, float vidW) {
+    private void drawCoordinateSystem(GuiCanvas g, Font font, float vcx, float vcy, float vidH, float vidW) {
         // 1. 水平与垂直半透明中心轴基准线
         hLine(g, vcy, Math.max(uvX, frameX), Math.min(uvX + uvW, frameX + frameW), 0x30FF5555);
         vLine(g, vcx, Math.max(uvY, frameY), Math.min(uvY + uvH, frameY + frameH), 0x3055FF55);
@@ -161,7 +161,7 @@ public class UVEditorHelper {
 
     // ==================== 覆盖层绘制 ====================
 
-    private void drawScreenOverlay(GuiGraphicsExtractor g, VideoScreenData s, UvTransform localUv,
+    private void drawScreenOverlay(GuiCanvas g, VideoScreenData s, UvTransform localUv,
                                    int fillColor, int edgeColor, int pointColor) {
         List<Vector3d> vs = new ArrayList<>();
         List<Double> dists = new ArrayList<>();
@@ -370,7 +370,7 @@ public class UVEditorHelper {
 
     // ---- 绘制辅助 ----
 
-    private void fillTri(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int x2, int y2, int color) {
+    private void fillTri(GuiCanvas g, int x0, int y0, int x1, int y1, int x2, int y2, int color) {
         int minY = Math.min(y0, Math.min(y1, y2)), maxY = Math.max(y0, Math.max(y1, y2));
         if (minY == maxY) return;
         for (int y = minY; y <= maxY; y++) {
@@ -382,15 +382,15 @@ public class UVEditorHelper {
     private void addX(List<Integer> l, int x0, int y0, int x1, int y1, int y) {
         if ((y0 <= y && y1 > y) || (y1 <= y && y0 > y)) l.add(x0 + (y - y0) * (x1 - x0) / (y1 - y0));
     }
-    private void line(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c, int t) {
+    private void line(GuiCanvas g, int x0, int y0, int x1, int y1, int c, int t) {
         int dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), s = Math.max(dx, dy);
         if (s == 0) { g.fill(x0, y0, x0 + t, y0 + t, c); return; }
         for (int i = 0; i <= s; i++) g.fill(x0+(x1-x0)*i/s, y0+(y1-y0)*i/s, x0+(x1-x0)*i/s+t, y0+(y1-y0)*i/s+t, c);
     }
-    private void rectBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+    private void rectBorder(GuiCanvas g, int x, int y, int w, int h, int c) {
         g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c);
         g.fill(x, y, x + 1, y + h, c); g.fill(x + w - 1, y, x + w, y + h, c);
     }
-    private void vLine(GuiGraphicsExtractor g, float x, float top, float bottom, int c) { g.fill((int) x, (int) top, (int) x + 1, (int) bottom, c); }
-    private void hLine(GuiGraphicsExtractor g, float y, float left, float right, int c) { g.fill((int) left, (int) y, (int) right, (int) y + 1, c); }
+    private void vLine(GuiCanvas g, float x, float top, float bottom, int c) { g.fill((int) x, (int) top, (int) x + 1, (int) bottom, c); }
+    private void hLine(GuiCanvas g, float y, float left, float right, int c) { g.fill((int) left, (int) y, (int) right, (int) y + 1, c); }
 }

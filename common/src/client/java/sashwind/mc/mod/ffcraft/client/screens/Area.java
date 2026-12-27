@@ -1,15 +1,15 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatCharEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatKeyEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatMouseEvent;
+import sashwind.mc.mod.ffcraft.compat.gui.CompatWidget;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.List;
  * 纵向滚动区域 - 右侧带滚动条
  * 支持动态添加子控件，自动计算内容高度，滚动条自动显示/隐藏
  */
-public class Area extends AbstractScrollArea {
+public class Area extends CompatWidget {
     private final List<AbstractWidget> children = new ArrayList<>();
     private int totalContentHeight = 0;
     private int scrollOffset = 0; // 当前滚动偏移（像素）
@@ -36,16 +36,7 @@ public class Area extends AbstractScrollArea {
      */
 
     public Area(int x, int y, int width, int height) {
-        super(x, y, width, height, Component.empty(),
-                new ScrollbarSettings(
-                        Identifier.fromNamespaceAndPath("minecraft", "textures/gui/sprites/widget/scroll_bar.png"),  // scrollerSprite
-                        null,                                                           // disabledScrollerSprite
-                        Identifier.fromNamespaceAndPath("minecraft","textures/gui/sprites/widget/scroll_bar_background.png"), // backgroundSprite
-                        8,    // scrollbarWidth
-                        20,   // scrollbarMinHeight
-                        10,   // scrollRate
-                        false // resizingScrollbar
-                ));
+        super(x, y, width, height, Component.empty());
     }
 
     // ==================== 子控件管理 ====================
@@ -86,7 +77,6 @@ public class Area extends AbstractScrollArea {
         this.totalContentHeight = Math.max(maxBottom, this.height);
     }
 
-    @Override
     protected int contentHeight() {
         return this.totalContentHeight;
     }
@@ -120,7 +110,7 @@ public class Area extends AbstractScrollArea {
     // ==================== 渲染 ====================
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void renderWidget(GuiCanvas graphics, int mouseX, int mouseY, float delta) {
         if (!this.visible) return;
 
         int x = this.getX();
@@ -140,16 +130,16 @@ public class Area extends AbstractScrollArea {
         graphics.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
 
         // 3. 应用滚动偏移
-        graphics.pose().translate(0.0f,-(float) this.scrollOffset);
+        graphics.translate(0.0f, -(float) this.scrollOffset);
 
         // 4. 渲染所有子控件（由于已经 translate(0, -scrollOffset)，传入的鼠标 Y 必须是绝对物理坐标 mouseY，否则 child 内部加上 scrollOffset 会导致双重偏移）
         for (AbstractWidget child : this.children) {
-            if (child.visible) {
-                child.extractRenderState(graphics, mouseX, mouseY, delta);
+            if (GuiCompat.isVisible(child)) {
+                GuiCompat.renderChildWidget(child, graphics, mouseX, mouseY, delta);
             }
         }
 
-        graphics.pose().translate(0.0f,(float) this.scrollOffset);
+        graphics.translate(0.0f, (float) this.scrollOffset);
         graphics.disableScissor();
 
         // 5. 绘制滚动条（内容超出时显示）
@@ -160,7 +150,7 @@ public class Area extends AbstractScrollArea {
 
     // ==================== 滚动条绘制 ====================
 
-    private void drawScrollbar(GuiGraphicsExtractor graphics) {
+    private void drawScrollbar(GuiCanvas graphics) {
         int x = this.getX() + this.width - this.scrollbarWidth - this.scrollbarMargin;
         int y = this.getY() + this.scrollbarMargin;
         int barHeight = this.height - this.scrollbarMargin * 2;
@@ -187,7 +177,7 @@ public class Area extends AbstractScrollArea {
 
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+    public boolean onMouseScrolled(double mx, double my, double scrollX, double scrollY) {
         if (!this.visible || !this.isActive()) return false;
 
         double scrollDelta = scrollY;
@@ -212,7 +202,7 @@ public class Area extends AbstractScrollArea {
     private int dragStartOffset = 0;
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean onMouseClicked(CompatMouseEvent event, boolean doubleClick) {
         if (!this.visible || !this.isActive()) return false;
 
         double mouseX = event.x();
@@ -231,8 +221,8 @@ public class Area extends AbstractScrollArea {
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
             if (child.getClass().getName().contains("TabContentWidget")) continue;
-            if (child.visible && child.isActive() && child.isMouseOver(mouseX, mouseY + this.scrollOffset)) {
-                if (child.mouseClicked(event, doubleClick)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child.isMouseOver(mouseX, mouseY + this.scrollOffset)) {
+                if (GuiCompat.mouseClicked(child, event, doubleClick)) {
                     return true;
                 }
             }
@@ -243,7 +233,7 @@ public class Area extends AbstractScrollArea {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean onMouseReleased(CompatMouseEvent event) {
         if (this.isDraggingScrollbar) {
             this.isDraggingScrollbar = false;
             return true;
@@ -251,8 +241,8 @@ public class Area extends AbstractScrollArea {
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive() && child.isMouseOver(event.x(), event.y() + this.scrollOffset)) {
-                if (child.mouseReleased(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child.isMouseOver(event.x(), event.y() + this.scrollOffset)) {
+                if (GuiCompat.mouseReleased(child, event)) {
                     return true;
                 }
             }
@@ -261,7 +251,7 @@ public class Area extends AbstractScrollArea {
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean onMouseDragged(CompatMouseEvent event, double dx, double dy) {
         if (this.isDraggingScrollbar) {
             int deltaY = (int) event.y() - this.dragStartY;
             int barHeight = this.height - this.scrollbarMargin * 2;
@@ -279,8 +269,8 @@ public class Area extends AbstractScrollArea {
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive() && child.isMouseOver(event.x(), event.y() + this.scrollOffset)) {
-                if (child.mouseDragged(event, dx, dy)) {
+            if (GuiCompat.isVisible(child) && child.isActive() && child.isMouseOver(event.x(), event.y() + this.scrollOffset)) {
+                if (GuiCompat.mouseDragged(child, event, dx, dy)) {
                     return true;
                 }
             }
@@ -291,48 +281,48 @@ public class Area extends AbstractScrollArea {
     // ==================== 键盘事件（转发给子控件） ====================
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
+    public boolean onKeyPressed(CompatKeyEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive()) {
-                if (child.keyPressed(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive()) {
+                if (GuiCompat.keyPressed(child, event)) {
                     return true;
                 }
             }
         }
-        return super.keyPressed(event);
+        return superKeyPressed(event);
     }
 
     @Override
-    public boolean keyReleased(KeyEvent event) {
+    public boolean onKeyReleased(CompatKeyEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive()) {
-                if (child.keyReleased(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive()) {
+                if (GuiCompat.keyReleased(child, event)) {
                     return true;
                 }
             }
         }
-        return super.keyReleased(event);
+        return superKeyReleased(event);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
+    public boolean onCharTyped(CompatCharEvent event) {
         if (!this.visible || !this.isActive()) return false;
 
         for (int i = this.children.size() - 1; i >= 0; i--) {
             AbstractWidget child = this.children.get(i);
-            if (child.visible && child.isActive()) {
-                if (child.charTyped(event)) {
+            if (GuiCompat.isVisible(child) && child.isActive()) {
+                if (GuiCompat.charTyped(child, event)) {
                     return true;
                 }
             }
         }
-        return super.charTyped(event);
+        return superCharTyped(event);
     }
 
     // ==================== 辅助方法 ====================

@@ -1,9 +1,9 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import sashwind.mc.mod.ffcraft.common.model.*;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 
 import java.util.*;
 
@@ -38,12 +38,12 @@ public class LeftPanelHelper {
     int playerListX, playerListY, playerListW, playerListH;
     int screenListX, screenListY, screenListW, screenListH;
 
-    public void render(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY,
+    public void render(GuiCanvas graphics, Font font, int mouseX, int mouseY,
                        List<VideoPlayerData> players) {
         render(graphics, font, mouseX, mouseY, players, 400); // default fallback height
     }
 
-    public void render(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY,
+    public void render(GuiCanvas graphics, Font font, int mouseX, int mouseY,
                        List<VideoPlayerData> players, int screenHeight) {
         int x = PANE_X, y = PANE_Y, w = PANE_W;
         int maxY = screenHeight - PANE_BOTTOM_MARGIN;

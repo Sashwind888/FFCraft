@@ -1,7 +1,7 @@
 package sashwind.mc.mod.ffcraft.server;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
+import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
 import sashwind.mc.mod.ffcraft.server.state.ServerVideoPlayer;
 
 public final class VideoPlayerPermissions {
@@ -9,8 +9,7 @@ public final class VideoPlayerPermissions {
     }
 
     public static boolean canAdmin(ServerPlayer player) {
-        return player.level().getServer() != null
-                && player.level().getServer().getPlayerList().isOp(new NameAndId(player.getGameProfile()));
+        return PlatformCompat.isOp(player);
     }
 
     public static boolean canEdit(ServerPlayer player, ServerVideoPlayer videoPlayer) {

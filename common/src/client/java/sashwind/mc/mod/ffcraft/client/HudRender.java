@@ -1,11 +1,10 @@
 package sashwind.mc.mod.ffcraft.client;
 
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import sashwind.mc.mod.ffcraft.client.player.Player;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 
 public class HudRender {
-    public static void extract(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
-        Player.HUDrender(graphics, tickCounter);
+    public static void extract(GuiCanvas graphics) {
+        Player.HUDrender(graphics);
     }
 }

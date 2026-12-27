@@ -2,14 +2,14 @@ package sashwind.mc.mod.ffcraft.client.state;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureContents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.joml.Vector3d;
 import org.lwjgl.system.MemoryUtil;
 import sashwind.mc.mod.drawlib.client.TopologyCompat;
 import sashwind.mc.mod.drawlib.client.WorldDraw;
+import sashwind.mc.mod.ffcraft.compat.NativeImageHelper;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCompat;
 import sashwind.mc.mod.ffcraft.client.player.Screen;
 import sashwind.mc.mod.ffcraft.client.player.SphereScreen;
 import sashwind.mc.mod.ffcraft.common.model.ScreenVertex;
@@ -184,12 +184,10 @@ public final class ClientScreenRenderManager {
         try {
             var mc = Minecraft.getInstance();
             if (mc == null) return;
-            Identifier id = Identifier.fromNamespaceAndPath("ffcraft", "ffcraft.png");
-            TextureContents tc = TextureContents.load(mc.getResourceManager(), id);
-            NativeImage img = tc.image();
+            NativeImage img = GuiCompat.loadTexture("ffcraft", "ffcraft.png");
             cachedPlaceholder = new NativeImage(NativeImage.Format.RGBA, img.getWidth(), img.getHeight(), false);
-            MemoryUtil.memByteBuffer(cachedPlaceholder.getPointer(), img.getWidth() * img.getHeight() * 4)
-                    .put(MemoryUtil.memByteBuffer(img.getPointer(), img.getWidth() * img.getHeight() * 4));
+            MemoryUtil.memByteBuffer(NativeImageHelper.getPointer(cachedPlaceholder), img.getWidth() * img.getHeight() * 4)
+                    .put(MemoryUtil.memByteBuffer(NativeImageHelper.getPointer(img), img.getWidth() * img.getHeight() * 4));
             img.close();
         } catch (Exception e) {
             System.err.println("[ScreenManager] Placeholder load failed: " + e.getMessage());

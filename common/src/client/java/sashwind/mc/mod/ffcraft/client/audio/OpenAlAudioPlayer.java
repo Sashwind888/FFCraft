@@ -53,15 +53,15 @@ public class OpenAlAudioPlayer {
             float monoGain = (spatialVolumeL + spatialVolumeR) / 2f;
             if (monoGain >= 1f) return pcm; // 无需处理
             for (int i = 0; i < pcm.length; i++) {
-                pcm[i] = (short) Math.clamp(pcm[i] * monoGain, -32768, 32767);
+                pcm[i] = (short) Math.max(-32768f, Math.min(32767f, pcm[i] * monoGain));
             }
             return pcm;
         }
         // 立体声：左声道 × spatialVolumeL，右声道 × spatialVolumeR
         if (spatialVolumeL >= 1f && spatialVolumeR >= 1f) return pcm; // 无需处理
         for (int i = 0; i + 1 < pcm.length; i += 2) {
-            pcm[i]     = (short) Math.clamp(pcm[i]     * spatialVolumeL, -32768, 32767);
-            pcm[i + 1] = (short) Math.clamp(pcm[i + 1] * spatialVolumeR, -32768, 32767);
+            pcm[i]     = (short) Math.max(-32768f, Math.min(32767f, pcm[i]     * spatialVolumeL));
+            pcm[i + 1] = (short) Math.max(-32768f, Math.min(32767f, pcm[i + 1] * spatialVolumeR));
         }
         return pcm;
     }

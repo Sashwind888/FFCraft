@@ -25,12 +25,11 @@
     {
       "config": "ffcraft.client.mixins.json",
       "environment": "client"
-    }
+    }${extra_mixins}
   ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "minecraft": "${minecraft_dependency}",
-    "drawlib": "*"
+    "minecraft": "${minecraft_dependency}"
   }
 }

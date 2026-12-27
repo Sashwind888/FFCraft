@@ -1,14 +1,11 @@
 package sashwind.mc.mod.ffcraft.client.net;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import sashwind.mc.mod.ffcraft.client.state.ClientVideoPlaybackManager;
 import sashwind.mc.mod.ffcraft.client.state.ClientVideoPlayerCache;
 import sashwind.mc.mod.ffcraft.common.model.*;
 import sashwind.mc.mod.ffcraft.common.net.NetworkCodec;
-import sashwind.mc.mod.ffcraft.common.net.RawPayload;
-
-import java.nio.charset.StandardCharsets;
+import sashwind.mc.mod.ffcraft.compat.ClientNetCompat;
 
 public final class VideoPlayerClientNetworking {
 
@@ -17,12 +14,7 @@ public final class VideoPlayerClientNetworking {
     private static volatile boolean syncRequested = false;
 
     public static void register() {
-        // 接收 raw byte channel（兼容 Bukkit 插件发送的原始 JSON 字节）
-        // CustomPacketPayload 类型仍需注册以便发送
-        ClientPlayNetworking.registerGlobalReceiver(RawPayload.TYPE, (payload, context) -> {
-            String json = new String(payload.data(), StandardCharsets.UTF_8);
-            handle(json);
-        });
+        ClientNetCompat.registerClientReceiver(VideoPlayerClientNetworking::handle);
 
         // JOIN 时标记需要同步（重置 sent 标记，让 tick 回调在下一帧发送）
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -70,8 +62,7 @@ public final class VideoPlayerClientNetworking {
     }
 
     private static void send(String json) {
-        if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return;
-        ClientPlayNetworking.send(new RawPayload(json.getBytes(StandardCharsets.UTF_8)));
+        ClientNetCompat.sendToServer(json);
     }
 
     public static VideoPlayerSnapshot snapshot() { return ClientVideoPlayerCache.getSnapshot(); }

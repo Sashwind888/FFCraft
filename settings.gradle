@@ -17,5 +17,16 @@ pluginManagement {
 
 rootProject.name = 'FFCraftMOD'
 
+include 'v1_20_1'
+include 'v1_21_1'
+include 'v1_21_4'
+include 'v1_21_6'
+include 'v1_21_7'
+include 'v1_21_8'
+include 'v1_21_9'
+include 'v1_21_10'
+include 'v1_21_11'
 include 'v26_1'
 include 'v26_2'
+include 'v26_3'
+include 'v26_4'

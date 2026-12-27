@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 
 import org.lwjgl.system.MemoryUtil;
+import sashwind.mc.mod.ffcraft.compat.NativeImageHelper;
 
 public class FastImageConverter {
 
@@ -27,7 +28,7 @@ public class FastImageConverter {
         // ★ 关键修复：通过 getPointer() 获取原生内存地址，直接写入
         // IntBuffer.wrap(nativeImage.getPixels()) 包装的是 getPixels() 返回的拷贝，
         // 写入会丢失！必须直接操作原生内存。
-        long ptr = nativeImage.getPointer();
+        long ptr = NativeImageHelper.getPointer(nativeImage);
         java.nio.IntBuffer nativeIntBuf = MemoryUtil.memIntBuffer(ptr, width * height);
 
         // ARGB → ABGR 转换后直接写入原生内存

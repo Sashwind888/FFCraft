@@ -21,8 +21,14 @@
 
 - **模组框架**：Fabric
 - **语言**：Java
-- **媒体引擎**：FFmpeg
-- **前置模组**：**[DrawLib](https://github.com/Sashwind888/DrawLib/releases)**
+- **媒体引擎**：FFmpeg / libmpv（内置 DrawLib 渲染，无需额外安装前置模组）
+
+## 支持版本
+
+支持以下 13 个 Minecraft Java 版（Fabric）：
+- `1.20.1`
+- `1.21.1`、`1.21.4`、`1.21.6`–`1.21.11`
+- `26.1`–`26.4`
 
 ## 演示截图
 
@@ -35,22 +41,21 @@
 
 ### 普通玩家
 
-1. 确保已安装 **Fabric Loader** 和 **Fabric API**
-2. 安装前置模组 **[DrawLib](https://github.com/Sashwind888/DrawLib/releases)**
-3. 前往 [Releases 页面](https://github.com/Sashwind888/FFCraft/releases)
-4. 下载对应游戏版本的最新构建 `.jar` 文件
-5. 放入 Minecraft 的 `mods` 文件夹
-6. 启动游戏
+1. 确保已安装对应版本的 **Fabric Loader** 和 **Fabric API**
+2. 前往 [Releases 页面](https://github.com/Sashwind888/FFCraft/releases)
+3. 下载对应游戏版本的最新构建 `.jar` 文件
+4. 放入 Minecraft 的 `mods` 文件夹（已内置 DrawLib，无需额外安装前置）
+5. 启动游戏
 
 ### 开发者
 
 ```bash
 git clone https://github.com/Sashwind888/FFCraft.git
 cd FFCraft
-./gradlew build
+./gradlew buildAll
 ```
 
-构建产物位于 `build/libs/`。
+所有支持版本的构建产物统一收集在根目录 `build/libs/`。
 
 ### 特殊指令集玩家
 
@@ -94,7 +99,7 @@ cd FFCraft
 
 ---
 
-**当前为26.2分支，已切换回原版GUI，无需安装ImGui**
+**当前为多版本统一构建分支（`1.20.1` / `1.21.1` / `1.21.4` / `1.21.6`–`1.21.11` / `26.1`–`26.4`），已内置 DrawLib 且使用原版 GUI，无需安装 DrawLib 或 ImGui**
 
 *希望这个项目可以帮到你喵~ --sashwind*
 *插件版：[github](https://github.com/Sashwind888/FFCraftPlg)*

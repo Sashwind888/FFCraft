@@ -1,14 +1,10 @@
 package sashwind.mc.mod.ffcraft.server;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import sashwind.mc.mod.ffcraft.common.model.*;
 import sashwind.mc.mod.ffcraft.common.net.NetworkCodec;
-import sashwind.mc.mod.ffcraft.common.net.RawPayload;
+import sashwind.mc.mod.ffcraft.compat.PlatformCompat;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -17,16 +13,12 @@ public final class VideoPlayerServerNetworking {
     private VideoPlayerServerNetworking() {}
 
     public static void register() {
-        PayloadTypeRegistry.serverboundPlay().register(RawPayload.TYPE, RawPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(RawPayload.TYPE, RawPayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(RawPayload.TYPE, (payload, context) -> {
-            String json = new String(payload.data(), StandardCharsets.UTF_8);
+        PlatformCompat.registerServerNetworking((json, player) -> {
             var pkt = NetworkCodec.decode(json);
             if (pkt == null) return;
-            try { handle(pkt.type(), pkt.data(), context.player()); }
-            catch (RuntimeException e) { sendError(context.player(), e.getMessage()); }
-        });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> syncTo(handler.player));
+            try { handle(pkt.type(), pkt.data(), player); }
+            catch (RuntimeException e) { sendError(player, e.getMessage()); }
+        }, VideoPlayerServerNetworking::syncTo);
     }
 
     private static void handle(String type, com.google.gson.JsonObject data, ServerPlayer player) {
@@ -93,17 +85,15 @@ public final class VideoPlayerServerNetworking {
     }
 
     private static void sendError(ServerPlayer player, String msg) { send(player, NetworkCodec.encodeError(msg)); }
-    private static void send(ServerPlayer player, String json) { ServerPlayNetworking.send(player, new RawPayload(json.getBytes(StandardCharsets.UTF_8))); }
+    private static void send(ServerPlayer player, String json) { PlatformCompat.sendToPlayer(player, json); }
 
     public static void syncTo(ServerPlayer player) { send(player, NetworkCodec.encodeSyncPlayers(VideoPlayerServerRuntime.getService().snapshot())); }
 
     public static void syncAll() {
-        var p = new RawPayload(NetworkCodec.encodeSyncPlayers(VideoPlayerServerRuntime.getService().snapshot()).getBytes(StandardCharsets.UTF_8));
-        for (ServerPlayer sp : VideoPlayerServerRuntime.getServer().getPlayerList().getPlayers()) ServerPlayNetworking.send(sp, p);
+        PlatformCompat.sendToAll(VideoPlayerServerRuntime.getServer(), NetworkCodec.encodeSyncPlayers(VideoPlayerServerRuntime.getService().snapshot()));
     }
 
     public static void syncProgress(java.util.UUID pid, PlaybackStatus status, int idx, int secs) {
-        var p = new RawPayload(NetworkCodec.encodeUpdateProgress(pid, status, idx, secs).getBytes(StandardCharsets.UTF_8));
-        for (ServerPlayer sp : VideoPlayerServerRuntime.getServer().getPlayerList().getPlayers()) ServerPlayNetworking.send(sp, p);
+        PlatformCompat.sendToAll(VideoPlayerServerRuntime.getServer(), NetworkCodec.encodeUpdateProgress(pid, status, idx, secs));
     }
 }

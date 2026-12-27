@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "sashwind.mc.mod.ffcraft.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "${mixin_compat_level}",
   "mixins": [
   ],
   "injectors": {

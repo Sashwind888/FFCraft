@@ -1,8 +1,8 @@
 package sashwind.mc.mod.ffcraft.client.screens;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import sashwind.mc.mod.ffcraft.client.net.VideoPlayerClientNetworking;
+import sashwind.mc.mod.ffcraft.compat.gui.GuiCanvas;
 import sashwind.mc.mod.ffcraft.client.state.ClientVideoPlaybackManager;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackState;
 import sashwind.mc.mod.ffcraft.common.model.PlaybackStatus;
@@ -30,7 +30,7 @@ public class SeekBarHelper {
 
     public void reset() { currentSecs = 0; dragging = false; dragFraction = 0f; }
 
-    public int render(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY,
+    public int render(GuiCanvas graphics, Font font, int mouseX, int mouseY,
                        VideoPlayerData player, int x, int y, int w) {
         barX = x; barY = y; barW = w;
         PlaybackState pb = player.playbackState();
